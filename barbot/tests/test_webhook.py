@@ -1,13 +1,25 @@
 import unittest
 from datetime import datetime
-from unittest.mock import AsyncMock, ANY, MagicMock
+from unittest.mock import AsyncMock, ANY, MagicMock, patch
 
 import telegram
 
 from barbot import webhook
 from barbot.database import Suggestion, ScheduledVenue
 from barbot.app import AppSettings
-from barbot.bars import Bars
+from barbot.bars import Bar, Bars
+
+
+# Don't try to get a spreadsheet during tests
+_get_bars_patch = patch.object(Bars, 'get_bars', return_value=[])
+
+
+def setUpModule():
+    _get_bars_patch.start()
+
+
+def tearDownModule():
+    _get_bars_patch.stop()
 
 
 class MockServices(object):
@@ -57,6 +69,22 @@ class TestWebhookMessage(unittest.IsolatedAsyncioTestCase):
             message_id=2,
             reaction=telegram.ReactionTypeEmoji(emoji="✍"),
             is_big=ANY
+        )
+
+    async def test_denied_bar_is_rejected(self):
+        mock_services = MockServices()
+        app_settings = AppSettings({})
+        db = mock_services.db()
+        bot = mock_services.bot()
+        bars = MagicMock()
+        bars.match_bar.return_value = Bar('Trick Dog', '', 0.0, 0.0, '', set(), 'Ceres bit the owner')
+
+        await webhook.add_suggestion('trick dog', 0, 'ceres', 2, db, bot, app_settings, bars)
+
+        db.add_suggestion.assert_not_called()
+        bot.send_message.assert_called_once_with(
+            app_settings.MAIN_CHAT_ID,
+            'Sorry @ceres, "Trick Dog" cannot be suggested: Ceres bit the owner'
         )
 
 

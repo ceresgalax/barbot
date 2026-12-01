@@ -7,8 +7,21 @@ import telegram
 
 from barbot import sequence
 from barbot.app import AppSettings
+from barbot.bars import Bars
 from barbot.database import ScheduledVenue, Suggestion
 from barbot.sequence import SequenceServices
+
+
+# Don't try to get a spreadsheet during tests
+_get_bars_patch = patch.object(Bars, 'get_bars', return_value=[])
+
+
+def setUpModule():
+    _get_bars_patch.start()
+
+
+def tearDownModule():
+    _get_bars_patch.stop()
 
 
 class TestSchedule(object):
