@@ -16,6 +16,7 @@ class Bar(NamedTuple):
     longitude: float
     plus_code: str
     aliases: Set[str]
+    deny_reason: str = ""
 
 
 def _normalize_name(name: str) -> str:
@@ -56,6 +57,7 @@ def _parse_bars(csv_str: str) -> List[Bar]:
                         longitude=float(row["longitude"]),
                         plus_code=row["plus_code"],
                         aliases=set(a for a in row["aliases"].split("|") if a),
+                        deny_reason=(row.get("deny_reason") or "").strip(),
                     )
                 )
             except Exception as err:

@@ -198,6 +198,12 @@ async def add_suggestion(venue: str, user_id: int, username: str, message_id: in
     # try to use the canonical name of the bar (if we can find one)
     bar = bars.match_bar(venue)
     venue = bar.name if bar else venue
+    if bar and bar.deny_reason:
+        await bot.send_message(
+            app.MAIN_CHAT_ID,
+            f'Sorry @{username}, "{venue}" cannot be suggested: {bar.deny_reason}'
+        )
+        return
 
     suggestions = db.get_current_suggestions(bypass_cache=True)
 
